@@ -21,7 +21,7 @@ This app was built to make advanced protein design workflows easier to use for r
 
 - JavaScript hides irrelevant fields and updates required validation dynamically.
 - Submission script launches the ProteinDJ pipeline.
-- The form supports RFdiffusion and ProteinDJ's FreeBindCraft-backed
+- The form supports RFdiffusion, RFD4-Proteina, and ProteinDJ's FreeBindCraft-backed
   `bindcraft_denovo` mode, plus Boltz-2, AlphaFold2 Initial Guess, or serial
   AlphaFold2-to-Boltz-2 structure prediction.
 - Advanced controls are grouped into backbone, sequence-design, folding, and
@@ -103,3 +103,11 @@ directories to the workflow. ProteinDJ 3 requires Nextflow 24.04 or later. The l
 `NXF_SYNTAX_PARSER=v1` by default for Nextflow 26 and later. Local checkouts
 are validated against `PROTEINDESIGN_PDJ_REVISION`; remote repositories retain
 the usual Nextflow `-r`/`-latest` selection behavior.
+
+For RFD4-Proteina, configure the `RFD4` process container in the site's Nextflow
+configuration. `PROTEINDESIGN_RFD4_HF_CACHE` may point to a shared Hugging Face
+cache for model weights, while `PROTEINDESIGN_RFD4_TRITON_CACHE` may point to a
+shared cache for cuEquivariance tuning data and compiled Triton kernels. The
+target PDB must contain exactly one protein chain. The app forces one sequence
+per design and exposes the RFD4 inference batch size; GPU resources are
+configured by the site's Nextflow configuration.

@@ -268,6 +268,10 @@ export NXF_APPTAINER_LIBRARYDIR="${NXF_APPTAINER_LIBRARYDIR}"
     fi
 
     design_mode="<%= context.pdj_design_mode %>"
+    if [ "${design_mode}" = "rfd4_denovo" ] && [ "${#target_chains[@]}" -ne 1 ]; then
+        echo "RFD4-Proteina requires a target PDB containing exactly one protein chain." >&2
+        exit 1
+    fi
     seq_method="<%= context.pdj_seq_method %>"
     pred_method="<%= context.pdj_pred_method %>"
     hotspots_raw="<%= context.hotspots %>"
@@ -336,6 +340,9 @@ export NXF_APPTAINER_LIBRARYDIR="${NXF_APPTAINER_LIBRARYDIR}"
     max_length="<%= context.maxlen %>"
     ndesigns="<%= context.ndesigns %>"
     nseqs="<%= context.seqs_per_design %>"
+    if [ "${design_mode}" = "rfd4_denovo" ]; then
+        nseqs=1
+    fi
     design_length="${min_length}-${max_length}"
 
     af2_max_pae_interaction="<%= context.af2_max_pae_interaction %>"
@@ -369,6 +376,7 @@ export NXF_APPTAINER_LIBRARYDIR="${NXF_APPTAINER_LIBRARYDIR}"
     flexible_residues="<%= context.flexible_residues %>"
     rfd_ckpt_override="<%= context.rfd_ckpt_override %>"
     rfd_noise_scale="<%= context.rfd_noise_scale %>"
+    rfd4_batch_size="<%= context.rfd4_batch_size %>"
     bc_chains="<%= context.bc_chains %>"
     bc_design_protocol="<%= context.bc_design_protocol %>"
     bc_template_protocol="<%= context.bc_template_protocol %>"
@@ -400,6 +408,12 @@ export NXF_APPTAINER_LIBRARYDIR="${NXF_APPTAINER_LIBRARYDIR}"
     )
 
     pdj_args+=(--container_registry "${PDJ_CONTAINER_REGISTRY}" --container_version "${PDJ_CONTAINER_VERSION}")
+
+    if [ "${design_mode}" = "rfd4_denovo" ]; then
+        [ -n "${PROTEINDESIGN_RFD4_HF_CACHE:-}" ] && pdj_args+=(--rfd4_hf_cache "${PROTEINDESIGN_RFD4_HF_CACHE}")
+        [ -n "${PROTEINDESIGN_RFD4_TRITON_CACHE:-}" ] && pdj_args+=(--rfd4_triton_cache "${PROTEINDESIGN_RFD4_TRITON_CACHE}")
+        [ -n "${rfd4_batch_size}" ] && pdj_args+=(--rfd4_inference_batch_size "${rfd4_batch_size}")
+    fi
 
     [ -n "${hotspots}" ] && pdj_args+=(--hotspot_residues "${hotspots}")
     [ -n "${flexible_residues}" ] && pdj_args+=(--flexible_residues "${flexible_residues}")

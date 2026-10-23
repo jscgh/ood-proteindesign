@@ -9,15 +9,13 @@ form:
     - target
     - target_preview
     - target_crop
-    - target_crop_validation
-    - target_size_warning
     - hotspots
-    - hotspot_validation
     - pdj_design_mode
     - pdj_show_backbone_advanced
     - flexible_residues
     - rfd_ckpt_override
     - rfd_noise_scale
+    - rfd4_batch_size
     - bc_chains
     - bc_design_protocol
     - bc_template_protocol
@@ -26,9 +24,9 @@ form:
     - minlen
     - maxlen
     - ndesigns
-    - seqs_per_design
     - pdj_seq_method
     - pdj_show_sequence_advanced
+    - seqs_per_design
     - mpnn_checkpoint_type
     - mpnn_checkpoint_model
     - mpnn_backbone_noise
@@ -104,6 +102,9 @@ attributes:
         help: |
             <div id="ood-molstar-preview"
                  data-url-template="<%= portal_default_molstar_url_template %>">
+                <div id="ood-target-size-warning" hidden
+                     style="padding: 0.375rem 0.75rem; margin-bottom: 0.75rem; background-color: #FFF3CD; border: 2px solid #856404; border-radius: 0.25rem; color: #664D03;">
+                </div>
                 <button type="button" id="ood-molstar-load" class="btn btn-secondary btn-sm">
                     Preview Target
                 </button>
@@ -122,14 +123,6 @@ attributes:
                 <div id="ood-molstar-container" style="height: 420px; margin-top: 0.75rem; border: 1px solid #d0d0d0; border-radius: 0.25rem; overflow: hidden;"></div>
             </div>
 
-    target_size_warning:
-        class: "d-none"
-        label: ""
-        help: |
-            <div id="ood-target-size-warning" hidden
-                 style="padding: 0.375rem 0.75rem; background-color: #FFF3CD; border: 2px solid #856404; border-radius: 0.25rem; color: #664D03;">
-            </div>
-
     target_crop:
         widget: "text_field"
         label: "Target Crop (optional)"
@@ -139,11 +132,6 @@ attributes:
             In <i>Crop target</i> mode, select the residues to retain and click
             <i>Apply crop</i>. Use chain-qualified ranges such as A120-310.
             The original PDB is unchanged; a derived PDB is created in the job directory.
-
-    target_crop_validation:
-        class: "d-none"
-        label: ""
-        help: |
             <div id="ood-target-crop-validation" hidden
                  style="margin-top: 0.25rem; color: #9f1d1d;"></div>
 
@@ -157,11 +145,6 @@ attributes:
             ProteinDJ residue specifications such as A231, A235-240, or A.
             Up to 8 hotspot residues may be selected (ranges count each
             residue).
-
-    hotspot_validation:
-        class: "d-none"
-        label: ""
-        help: |
             <div id="ood-hotspot-validation" hidden
                  style="margin-top: 0.25rem; color: #9f1d1d;"></div>
 
@@ -169,8 +152,9 @@ attributes:
         widget: "select"
         label: "Backbone Design Method"
         options:
-            - ["RFdiffusion", "rfd_denovo", data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true]
-            - ["FreeBindCraft", "bindcraft_denovo", data-hide-flexible_residues: true, data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true]
+            - ["RFdiffusion", "rfd_denovo", data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true, data-hide-rfd4_batch_size: true]
+            - ["RFD4-Proteina", "rfd4_denovo", data-hide-flexible_residues: true, data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true, data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true, data-hide-seqs_per_design: true, data-hide-pdj_seq_method: true, data-hide-pdj_show_sequence_advanced: true, data-hide-mpnn_checkpoint_type: true, data-hide-mpnn_checkpoint_model: true, data-hide-mpnn_backbone_noise: true, data-hide-mpnn_relax_max_cycles: true]
+            - ["FreeBindCraft", "bindcraft_denovo", data-hide-flexible_residues: true, data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true, data-hide-rfd4_batch_size: true]
         help: |
             FreeBindCraft is ProteinDJ's PyRosetta-free BindCraft implementation.
 
@@ -270,6 +254,15 @@ attributes:
         step: 0.1
         help: |
             Optional. Lower values generally trade diversity for binder success rate.
+
+    rfd4_batch_size:
+        widget: "number_field"
+        label: "RFD4 Inference Batch Size"
+        value: 1
+        min: 1
+        max: 16
+        help: |
+            Number of designs generated together in each RFD4 GPU task. Larger batches require more GPU memory.
 
     bc_chains:
         widget: "text_field"
