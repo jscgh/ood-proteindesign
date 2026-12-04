@@ -739,6 +739,7 @@
     const maxlenInput = findInput("maxlen");
 
     const hotspotsInput = findInput("hotspots");
+    const flexibleResiduesInput = findInput("flexible_residues");
     const targetCropInput = findInput("target_crop");
     const jobconfigInput = findInput("jobconfig");
     const filterconfigInput = findInput("filterconfig");
@@ -757,6 +758,7 @@
     const molstarContainer = document.getElementById("ood-molstar-container");
     const targetSizeWarning = document.getElementById("ood-target-size-warning");
     const hotspotValidation = document.getElementById("ood-hotspot-validation");
+    const flexibleResiduesValidation = document.getElementById("ood-flexible-residues-validation");
     const targetCropValidation = document.getElementById("ood-target-crop-validation");
     const molstarUrlTemplate = molstarPreviewRoot
       ? (molstarPreviewRoot.getAttribute("data-url-template") || "").trim()
@@ -1043,6 +1045,41 @@
         }
         targetCropInput.setCustomValidity(cropError);
         setValidationMessage(targetCropValidation, cropError);
+      }
+
+      if (flexibleResiduesInput) {
+        const rawParts = flexibleResiduesInput.value.split(",").map((token) => token.trim());
+        const rawTokens = rawParts.filter(Boolean);
+        const parsedTokens = parseHotspotTokens(flexibleResiduesInput.value);
+        let flexibleResiduesError = "";
+        if (
+          (flexibleResiduesInput.value.trim() && rawTokens.length !== rawParts.length) ||
+          rawTokens.length !== parsedTokens.length ||
+          parsedTokens.some((token) => !token.chain)
+        ) {
+          flexibleResiduesError = "Invalid flexible-residue format. Use A10, A10-35, or A for a whole chain.";
+        }
+
+        if (!flexibleResiduesError && loadedResiduesByChain) {
+          for (const token of parsedTokens) {
+            const chainResidues = loadedResiduesByChain.get(token.chain);
+            if (!chainResidues) {
+              flexibleResiduesError = `Flexible-residue chain ${token.chain} is not present in the target structure.`;
+              break;
+            }
+            if (token.start === null) continue;
+            for (let residue = token.start; residue <= token.end; residue += 1) {
+              if (!chainResidues.has(residue)) {
+                flexibleResiduesError = `Flexible residue ${token.chain}${residue} is not present in the target structure.`;
+                break;
+              }
+            }
+            if (flexibleResiduesError) break;
+          }
+        }
+
+        flexibleResiduesInput.setCustomValidity(flexibleResiduesError);
+        setValidationMessage(flexibleResiduesValidation, flexibleResiduesError);
       }
 
       if (!hotspotsInput) return;
@@ -1556,6 +1593,20 @@
           .filter((value) => value.length > 0)
           .join(",");
         syncHotspotsFromInput();
+      });
+    }
+
+    if (flexibleResiduesInput) {
+      const validateFlexibleResidues = () => validateLoadedTargetAndHotspots();
+      flexibleResiduesInput.addEventListener("input", validateFlexibleResidues);
+      flexibleResiduesInput.addEventListener("change", validateFlexibleResidues);
+      flexibleResiduesInput.addEventListener("blur", () => {
+        flexibleResiduesInput.value = flexibleResiduesInput.value
+          .split(",")
+          .map((value) => value.trim())
+          .filter((value) => value.length > 0)
+          .join(",");
+        validateFlexibleResidues();
       });
     }
 

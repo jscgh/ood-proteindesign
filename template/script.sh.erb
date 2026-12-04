@@ -410,7 +410,6 @@ export NXF_APPTAINER_LIBRARYDIR="${NXF_APPTAINER_LIBRARYDIR}"
     pdj_args+=(--container_registry "${PDJ_CONTAINER_REGISTRY}" --container_version "${PDJ_CONTAINER_VERSION}")
 
     if [ "${design_mode}" = "rfd4_denovo" ]; then
-        [ -n "${PROTEINDESIGN_RFD4_HF_CACHE:-}" ] && pdj_args+=(--rfd4_hf_cache "${PROTEINDESIGN_RFD4_HF_CACHE}")
         [ -n "${PROTEINDESIGN_RFD4_TRITON_CACHE:-}" ] && pdj_args+=(--rfd4_triton_cache "${PROTEINDESIGN_RFD4_TRITON_CACHE}")
         [ -n "${rfd4_batch_size}" ] && pdj_args+=(--rfd4_inference_batch_size "${rfd4_batch_size}")
     fi

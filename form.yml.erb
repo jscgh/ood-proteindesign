@@ -153,7 +153,7 @@ attributes:
         label: "Backbone Design Method"
         options:
             - ["RFdiffusion", "rfd_denovo", data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true, data-hide-rfd4_batch_size: true]
-            - ["RFD4-Proteina", "rfd4_denovo", data-hide-flexible_residues: true, data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true, data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true, data-hide-seqs_per_design: true, data-hide-pdj_seq_method: true, data-hide-pdj_show_sequence_advanced: true, data-hide-mpnn_checkpoint_type: true, data-hide-mpnn_checkpoint_model: true, data-hide-mpnn_backbone_noise: true, data-hide-mpnn_relax_max_cycles: true]
+            - ["RFD4-Proteina", "rfd4_denovo", data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true, data-hide-bc_chains: true, data-hide-bc_design_protocol: true, data-hide-bc_template_protocol: true, data-hide-bc_omit_aas: true, data-hide-bc_fix_interface_residues: true, data-hide-seqs_per_design: true, data-hide-pdj_seq_method: true, data-hide-pdj_show_sequence_advanced: true, data-hide-mpnn_checkpoint_type: true, data-hide-mpnn_checkpoint_model: true, data-hide-mpnn_backbone_noise: true, data-hide-mpnn_relax_max_cycles: true]
             - ["FreeBindCraft", "bindcraft_denovo", data-hide-flexible_residues: true, data-hide-rfd_ckpt_override: true, data-hide-rfd_noise_scale: true, data-hide-rfd4_batch_size: true]
         help: |
             FreeBindCraft is ProteinDJ's PyRosetta-free BindCraft implementation.
@@ -232,11 +232,14 @@ attributes:
 
     flexible_residues:
         widget: "text_field"
-        label: "Flexible Target Residues (RFdiffusion)"
+        label: "Flexible Target Residues"
         placeholder: "A10-35"
         pattern: '^[A-Za-z0-9,\- ]*$'
         help: |
-            Optional target residues whose structure should not constrain RFdiffusion.
+            Optional target residues whose structure should not constrain RFdiffusion or
+            RFD4-Proteina. Their sequence remains fixed. Use chain-qualified ranges such as A10-35.
+            <div id="ood-flexible-residues-validation" hidden
+                 style="margin-top: 0.25rem; color: #9f1d1d;"></div>
 
     rfd_ckpt_override:
         widget: "select"

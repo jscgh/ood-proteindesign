@@ -155,7 +155,6 @@ def assert_launch_contract!(template_context)
     '--mpnn_checkpoint_type "${mpnn_checkpoint_type}"',
     '--mpnn_checkpoint_model "${mpnn_checkpoint_model}"',
     '--mpnn_backbone_noise "${mpnn_backbone_noise}"',
-    '--rfd4_hf_cache "${PROTEINDESIGN_RFD4_HF_CACHE}"',
     '--rfd4_triton_cache "${PROTEINDESIGN_RFD4_TRITON_CACHE}"',
     '--rfd4_inference_batch_size "${rfd4_batch_size}"',
     'min_target_residues=50',
@@ -197,6 +196,9 @@ def assert_form_contract!
     "const MAX_HOTSPOT_RESIDUES = 8",
     "Too many hotspot residues selected",
     "hotspotResidueCount",
+    "ood-flexible-residues-validation",
+    "Invalid flexible-residue format",
+    "Flexible residue ${token.chain}${residue} is not present in the target structure.",
     "applyTargetCrop",
     "Crop contains ${crop.count} residue(s). Minimum 50 residues required.",
     "molstarMode === \"crop\""
