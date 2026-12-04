@@ -4,6 +4,7 @@
     "flexible_residues",
     "rfd_ckpt_override",
     "rfd_noise_scale",
+    "rfd4_batch_size",
     "bc_chains",
     "bc_design_protocol",
     "bc_template_protocol",
@@ -11,6 +12,7 @@
     "bc_fix_interface_residues"
   ];
   const SEQUENCE_ADVANCED_HIDE_TARGETS = [
+    "seqs_per_design",
     "mpnn_checkpoint_type",
     "mpnn_checkpoint_model",
     "mpnn_backbone_noise",
@@ -230,6 +232,51 @@
     if (pathSelectorButton) {
       pathSelectorButton.disabled = hidden;
     }
+  };
+
+  const initAdvancedSections = () => {
+    const style = document.createElement("style");
+    style.textContent = `.ood-form-section-heading { margin: 1.5rem 0 0.75rem; padding-bottom: 0.35rem; border-bottom: 2px solid #6c757d; font-size: 1.15rem; font-weight: 600; } .ood-advanced-section { margin: 0.75rem 0 1rem; padding: 0.75rem 1rem 0.25rem; border: 1px solid #adb5bd; border-radius: 0.375rem; background-color: rgba(248, 249, 250, 0.45); }`;
+    document.head.appendChild(style);
+
+    Object.entries(CHECKBOX_HIDE_RULES).forEach(([controllerName, rules]) => {
+      const controller = getFieldElements(controllerName)[0];
+      const controllerContainer = getFieldContainer(controller);
+      if (!controller || !controllerContainer || controllerContainer.dataset.oodAdvancedSectionBound === "1") return;
+      const targetNames = [...new Set([...rules.hideWhenChecked, ...rules.hideWhenUnchecked])];
+      const targetContainers = targetNames
+        .map((name) => getFieldContainer(getFieldElements(name)[0]))
+        .filter((container, index, containers) => container && containers.indexOf(container) === index);
+      if (targetContainers.length === 0) return;
+
+      const section = document.createElement("div");
+      section.className = "ood-advanced-section";
+      controllerContainer.parentNode.insertBefore(section, controllerContainer);
+      section.appendChild(controllerContainer);
+      targetContainers.forEach((container) => section.appendChild(container));
+      controllerContainer.dataset.oodAdvancedSectionBound = "1";
+    });
+  };
+
+  const initFormSectionHeadings = () => {
+    const sections = [
+      ["pdj_design_mode", "Backbone Design"],
+      ["pdj_seq_method", "Sequence Design"],
+      ["pdj_pred_method", "Structure Prediction"],
+      ["pdj_show_filtering_advanced", "Downstream Analysis"]
+    ];
+
+    sections.forEach(([fieldName, label]) => {
+      const field = getFieldElements(fieldName)[0];
+      const container = getFieldContainer(field);
+      if (!container || container.dataset.oodSectionHeadingBound === "1") return;
+
+      const heading = document.createElement("h3");
+      heading.className = "ood-form-section-heading";
+      heading.textContent = label;
+      container.parentNode.insertBefore(heading, container);
+      container.dataset.oodSectionHeadingBound = "1";
+    });
   };
 
   const initDynamicHide = () => {
@@ -692,6 +739,7 @@
     const maxlenInput = findInput("maxlen");
 
     const hotspotsInput = findInput("hotspots");
+    const flexibleResiduesInput = findInput("flexible_residues");
     const targetCropInput = findInput("target_crop");
     const jobconfigInput = findInput("jobconfig");
     const filterconfigInput = findInput("filterconfig");
@@ -710,6 +758,7 @@
     const molstarContainer = document.getElementById("ood-molstar-container");
     const targetSizeWarning = document.getElementById("ood-target-size-warning");
     const hotspotValidation = document.getElementById("ood-hotspot-validation");
+    const flexibleResiduesValidation = document.getElementById("ood-flexible-residues-validation");
     const targetCropValidation = document.getElementById("ood-target-crop-validation");
     const molstarUrlTemplate = molstarPreviewRoot
       ? (molstarPreviewRoot.getAttribute("data-url-template") || "").trim()
@@ -912,18 +961,6 @@
       if (!element) return;
       element.textContent = message;
       element.hidden = !message;
-      const container = element.closest(".form-group, .mb-3, .form-item, .control-group");
-      if (container) {
-        const label = container.querySelector("label");
-        if (label) label.hidden = true;
-        if (message) {
-          container.hidden = false;
-          container.classList.remove("d-none");
-          container.style.removeProperty("display");
-        } else {
-          setVisible(container, false);
-        }
-      }
     };
 
     const getLoadedResidues = (data) => {
@@ -1008,6 +1045,41 @@
         }
         targetCropInput.setCustomValidity(cropError);
         setValidationMessage(targetCropValidation, cropError);
+      }
+
+      if (flexibleResiduesInput) {
+        const rawParts = flexibleResiduesInput.value.split(",").map((token) => token.trim());
+        const rawTokens = rawParts.filter(Boolean);
+        const parsedTokens = parseHotspotTokens(flexibleResiduesInput.value);
+        let flexibleResiduesError = "";
+        if (
+          (flexibleResiduesInput.value.trim() && rawTokens.length !== rawParts.length) ||
+          rawTokens.length !== parsedTokens.length ||
+          parsedTokens.some((token) => !token.chain)
+        ) {
+          flexibleResiduesError = "Invalid flexible-residue format. Use A10, A10-35, or A for a whole chain.";
+        }
+
+        if (!flexibleResiduesError && loadedResiduesByChain) {
+          for (const token of parsedTokens) {
+            const chainResidues = loadedResiduesByChain.get(token.chain);
+            if (!chainResidues) {
+              flexibleResiduesError = `Flexible-residue chain ${token.chain} is not present in the target structure.`;
+              break;
+            }
+            if (token.start === null) continue;
+            for (let residue = token.start; residue <= token.end; residue += 1) {
+              if (!chainResidues.has(residue)) {
+                flexibleResiduesError = `Flexible residue ${token.chain}${residue} is not present in the target structure.`;
+                break;
+              }
+            }
+            if (flexibleResiduesError) break;
+          }
+        }
+
+        flexibleResiduesInput.setCustomValidity(flexibleResiduesError);
+        setValidationMessage(flexibleResiduesValidation, flexibleResiduesError);
       }
 
       if (!hotspotsInput) return;
@@ -1524,6 +1596,20 @@
       });
     }
 
+    if (flexibleResiduesInput) {
+      const validateFlexibleResidues = () => validateLoadedTargetAndHotspots();
+      flexibleResiduesInput.addEventListener("input", validateFlexibleResidues);
+      flexibleResiduesInput.addEventListener("change", validateFlexibleResidues);
+      flexibleResiduesInput.addEventListener("blur", () => {
+        flexibleResiduesInput.value = flexibleResiduesInput.value
+          .split(",")
+          .map((value) => value.trim())
+          .filter((value) => value.length > 0)
+          .join(",");
+        validateFlexibleResidues();
+      });
+    }
+
     if (targetCropInput) {
       const syncCropFromInput = () => {
         if (molstarMode === "crop") syncMolstarSelection();
@@ -1543,12 +1629,19 @@
       });
     }
 
+    initFormSectionHeadings();
+    initAdvancedSections();
     initDynamicHide();
     updateMolstarMode("hotspots");
     updateFilterPreset();
   });
 
-  document.addEventListener("DOMContentLoaded", initDynamicHide);
-  document.addEventListener("turbo:load", initDynamicHide);
-  document.addEventListener("page:load", initDynamicHide);
+  const initAdvancedForm = () => {
+    initFormSectionHeadings();
+    initAdvancedSections();
+    initDynamicHide();
+  };
+  document.addEventListener("DOMContentLoaded", initAdvancedForm);
+  document.addEventListener("turbo:load", initAdvancedForm);
+  document.addEventListener("page:load", initAdvancedForm);
 })();
